@@ -1,13 +1,6 @@
 name: pytest
 
-on:
-  pull_request:
-    branches:
-      - v2
-  push:
-    branches:
-      - v2
-
+on: workflow_dispatch
 jobs:
   test-ubuntu:
     name: "pytest on ${{ matrix.python-version }} on ${{ matrix.os }}"
