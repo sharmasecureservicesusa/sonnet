@@ -15,11 +15,11 @@
 """Implements part of the Haiku ("Sonnet for JAX") API in TensorFlow 2."""
 
 import collections
+import contextlib
 import functools
 import itertools
 import threading
 
-import contextlib
 from sonnet.src.functional import utils
 import tensorflow as tf
 
@@ -64,7 +64,7 @@ def notify(f):
   """Wraps `f` such that callbacks are notified about it being called."""
   @functools.wraps(f)
   def wrapper(self, *args, **kwargs):
-    TensorVariableCallbacks.instance.notify(self)
+    TensorVariableCallbacks.instance.notify(self)  # pyrefly: ignore[missing-attribute]
     return f(self, *args, **kwargs)  # pytype: disable=wrong-arg-count
   return wrapper
 
@@ -78,6 +78,7 @@ def safe_read_tensor_value(variable):
 
   value = variable.tensor_value
   if value is None:
+    # pylint: disable=implicit-str-concat
     raise ValueError("".join((
         "Attempted to read a TensorVariable in a context where it has no ",
         "value. This commonly happens for one of two reasons:",
@@ -96,6 +97,7 @@ def safe_read_tensor_value(variable):
         "For (2) to read variable values inspect the result of a transformed",
         "function (e.g. look at the `params` dictionary returned from ",
         "`f.init(..)`).")))
+    # pylint: enable=implicit-str-concat
 
   return value
 
@@ -250,7 +252,7 @@ variables = create_tensor_variables
 @contextlib.contextmanager
 def track_tensor_variables():
   tensor_variables = []
-  with TensorVariableCallbacks.instance(tensor_variables.append):  # pylint: disable=not-callable
+  with TensorVariableCallbacks.instance(tensor_variables.append):  # pylint: disable=not-callable  # pyrefly: ignore[not-callable]
     yield tensor_variables
 
 
@@ -274,7 +276,7 @@ def track_initial_state():
     if r not in var_state:
       var_state[r] = (v.initial_tensor_value, v.tensor_value)
 
-  with TensorVariableCallbacks.instance(callback):  # pylint: disable=not-callable
+  with TensorVariableCallbacks.instance(callback):  # pylint: disable=not-callable  # pyrefly: ignore[not-callable]
     yield var_state
 
 
@@ -372,11 +374,11 @@ def transform_with_state(f) -> TransformedWithState:
   non-trainable state:
 
   >>> y, state = f.apply(params, state, 3.0)
-  >>> y.numpy()
+  >>> float(y.numpy())
   3.0
 
   >>> y, state = f.apply(params, state, 6.0)
-  >>> y.numpy()
+  >>> float(y.numpy())
   5.0
 
   Args:

@@ -1,8 +1,14 @@
 load("//sonnet/src:build_defs.bzl", "snt_py_library")
+load("//tools/build_defs/license:license.bzl", "license")
 
-package(default_visibility = ["//visibility:private"])
+package(
+    default_applicable_licenses = [":license"],  # copybara:strip
+    default_visibility = ["//visibility:private"],
+)
 
-licenses(["notice"])  # Apache 2.0 License
+license(name = "license")
+
+licenses(["notice"])
 
 snt_py_library(
     name = "sonnet",

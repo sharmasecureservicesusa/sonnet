@@ -1,14 +1,18 @@
+# buildifier: disable=out-of-order-load - Breaks copybara otherwise
+load("//third_party/bazel_rules/rules_python/python:py_binary.bzl", "py_binary")
 load("//sonnet/src:build_defs.bzl", "snt_py_library", "snt_py_test")
 
-package(default_visibility = ["//visibility:private"])
+package(
+    default_applicable_licenses = ["//sonnet:license"],  # copybara:strip
+    default_visibility = ["//visibility:private"],
+)
 
-licenses(["notice"])  # Apache 2.0 License
+licenses(["notice"])
 
 py_binary(
     name = "simple_mnist",
     srcs = ["simple_mnist.py"],
-    python_version = "PY3",
-    srcs_version = "PY3",
+    strict_deps = False,
     deps = [
         # pip: absl:app
         "//sonnet",
@@ -42,8 +46,7 @@ snt_py_test(
 py_binary(
     name = "functional_mlp_mnist",
     srcs = ["functional_mlp_mnist.py"],
-    python_version = "PY3",
-    srcs_version = "PY3",
+    strict_deps = False,
     deps = [
         # pip: absl:app
         # pip: absl/logging

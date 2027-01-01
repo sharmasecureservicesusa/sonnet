@@ -1,8 +1,11 @@
 load("//sonnet/src:build_defs.bzl", "snt_py_library", "snt_py_test")
 
-package(default_visibility = ["//sonnet:__subpackages__", "//docs/ext:__subpackages__", "//examples:__subpackages__"])
+package(
+    default_applicable_licenses = ["//sonnet:license"],  # copybara:strip
+    default_visibility = ["//sonnet:__subpackages__", "//docs/ext:__subpackages__", "//examples:__subpackages__"],
+)
 
-licenses(["notice"])  # Apache 2.0 License
+licenses(["notice"])
 
 snt_py_library(
     name = "base",
@@ -195,7 +198,6 @@ snt_py_library(
     srcs = ["custom_getter.py"],
     deps = [
         ":base",
-        # pip: contextlib2
         # pip: tensorflow
         # pip: tree
     ],
@@ -456,6 +458,9 @@ snt_py_test(
 snt_py_library(
     name = "group_norm",
     srcs = ["group_norm.py"],
+    tags = [
+        "notap",  # TODO(b/208346960): investigate flake on tpu.
+    ],
     deps = [
         ":base",
         ":initializers",
@@ -634,7 +639,6 @@ snt_py_library(
     deps = [
         ":custom_getter",
         ":utils",
-        # pip: contextlib2
         # pip: tensorflow
         # pip: tree
     ],
@@ -679,7 +683,6 @@ snt_py_test(
 snt_py_library(
     name = "types",
     srcs = ["types.py"],
-    srcs_version = "PY3",
     deps = [
         # pip: numpy
         # pip: tensorflow

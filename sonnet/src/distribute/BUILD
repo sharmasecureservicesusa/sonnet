@@ -1,8 +1,11 @@
 load("//sonnet/src:build_defs.bzl", "snt_py_library", "snt_py_test")
 
-package(default_visibility = ["//sonnet:__subpackages__", "//docs/ext:__subpackages__", "//examples:__subpackages__"])
+package(
+    default_applicable_licenses = ["//sonnet:license"],  # copybara:strip
+    default_visibility = ["//sonnet:__subpackages__", "//docs/ext:__subpackages__", "//examples:__subpackages__"],
+)
 
-licenses(["notice"])  # Apache 2.0 License
+licenses(["notice"])
 
 snt_py_library(
     name = "distributed_batch_norm",
@@ -35,7 +38,6 @@ snt_py_library(
     srcs = ["replicator.py"],
     deps = [
         # pip: absl/logging
-        # pip: contextlib2
         "//sonnet/src:initializers",
         # pip: tensorflow
     ],

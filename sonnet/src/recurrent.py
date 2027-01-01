@@ -33,12 +33,11 @@ import tree
 
 # pylint: disable=g-direct-tensorflow-import
 # Required for specializing `UnrolledLSTM` per device.
-from tensorflow.python import context as context_lib
-from tensorflow.python.eager import function as function_lib
+from tensorflow.python.eager import context as context_lib
 # pylint: enable=g-direct-tensorflow-import
 
 
-class RNNCore(base.Module, metaclass=abc.ABCMeta):
+class RNNCore(base.Module, metaclass=abc.ABCMeta):  # pyrefly: ignore[invalid-inheritance]
   """Base class for Recurrent Neural Network cores.
 
   This class defines the basic functionality that every core should
@@ -82,7 +81,7 @@ class RNNCore(base.Module, metaclass=abc.ABCMeta):
     """
 
 
-class UnrolledRNN(base.Module, metaclass=abc.ABCMeta):
+class UnrolledRNN(base.Module, metaclass=abc.ABCMeta):  # pyrefly: ignore[invalid-inheritance]
   """Base class for unrolled Recurrent Neural Networks.
 
   This class is a generalization of :class:`RNNCore` which operates on
@@ -529,7 +528,7 @@ class VanillaRNN(RNNCore):
     # For VanillaRNN, the next state of the RNN is the same as the outputs.
     return outputs, outputs
 
-  def initial_state(self, batch_size: int) -> tf.Tensor:
+  def initial_state(self, batch_size: int) -> tf.Tensor:  # pyrefly: ignore[bad-override]
     """See base class."""
     return tf.zeros(shape=[batch_size, self._hidden_size], dtype=self._dtype)
 
@@ -833,7 +832,7 @@ class LSTM(RNNCore):
     return _lstm_fn(inputs, prev_state, self._w_i, self._w_h, self.b,
                     self.projection)
 
-  def initial_state(self, batch_size: int) -> LSTMState:
+  def initial_state(self, batch_size: int) -> LSTMState:  # pyrefly: ignore[bad-override]
     """See base class."""
     return LSTMState(
         hidden=tf.zeros([batch_size, self._eff_hidden_size], dtype=self._dtype),
@@ -947,7 +946,7 @@ class UnrolledLSTM(UnrolledRNN):
     return _specialized_unrolled_lstm(input_sequence, initial_state, self._w_i,
                                       self._w_h, self.b)
 
-  def initial_state(self, batch_size):
+  def initial_state(self, batch_size):  # pyrefly: ignore[bad-override]
     """See base class."""
     return LSTMState(
         hidden=tf.zeros([batch_size, self._hidden_size], dtype=self._dtype),
@@ -1029,13 +1028,15 @@ def _specialize_per_device(api_name, specializations, default):
     unique_api_name = "{}_{}".format(api_name, uuid.uuid4())
     functions = {}
     for device, specialization in specializations.items():
-      functions[device] = function_lib.defun_with_attributes(
+      functions[device] = tf.function(
           specialization,
-          attributes={
+          experimental_attributes={
               "api_implements": unique_api_name,
               "api_preferred_device": device
           })
-      function_lib.register(functions[device], *args, **kwargs)
+      concrete_func = functions[device].get_concrete_function(*args, **kwargs)
+      concrete_func.add_to_graph()
+      concrete_func.add_gradient_functions_to_graph()
     return functions[default](*args, **kwargs)
 
   return wrapper
@@ -1068,12 +1069,20 @@ def _block_unrolled_lstm(input_sequence, initial_state, w_i, w_h, b):
 
 def _cudnn_unrolled_lstm(input_sequence, initial_state, w_i, w_h, b):
   """GPU/CuDNN-RNN specialization of :class:`UnrolledLSTM`."""
+  max_sequence_length = tf.shape(input_sequence)[0]
+  batch_dim = tf.expand_dims(tf.shape(input_sequence)[1], axis=0)
+
+  # cuDNN 9+ always requires the sequence_length array argument to be present,
+  # so we generate it here with the max_sequence_length in all positions.
+  sequence_lengths = tf.broadcast_to(max_sequence_length, batch_dim)
+
   # Intuitively, concat/transpose is not free but we did not see
   # it significantly affecting performance in benchmarks.
-  output_sequence, all_hidden, all_cell, _ = tf.raw_ops.CudnnRNN(
+  output_sequence, all_hidden, all_cell, _, _ = tf.raw_ops.CudnnRNNV3(
       input=input_sequence,
       input_h=tf.expand_dims(initial_state.hidden, axis=0),
       input_c=tf.expand_dims(initial_state.cell, axis=0),
+      sequence_lengths=sequence_lengths,
       params=tf.concat(
           [
               tf.reshape(tf.transpose(w_i), [-1]),
@@ -1275,7 +1284,7 @@ class _ConvNDLSTM(RNNCore):
     """
     super().__init__(name)
     self._num_spatial_dims = num_spatial_dims
-    self._input_shape = list(input_shape)
+    self._input_shape = list(input_shape)  # pyrefly: ignore[bad-argument-type]
     self._channel_index = 1 if (data_format is not None and
                                 data_format.startswith("NC")) else -1
     self._output_channels = output_channels
@@ -1327,7 +1336,7 @@ class _ConvNDLSTM(RNNCore):
   def hidden_to_hidden(self):
     return self._hidden_to_hidden.w
 
-  def initial_state(self, batch_size):
+  def initial_state(self, batch_size):  # pyrefly: ignore[bad-override]
     """See base class."""
     shape = list(self._input_shape)
     shape[self._channel_index] = self._output_channels
@@ -1346,7 +1355,7 @@ class _ConvNDLSTM(RNNCore):
 
 
 class Conv1DLSTM(_ConvNDLSTM):  # pylint: disable=missing-docstring,empty-docstring
-  __doc__ = _ConvNDLSTM.__doc__.replace("``num_spatial_dims``", "1")
+  __doc__ = _ConvNDLSTM.__doc__.replace("``num_spatial_dims``", "1")  # pyrefly: ignore[missing-attribute]
 
   def __init__(self,
                input_shape: types.ShapeLike,
@@ -1397,7 +1406,7 @@ class Conv1DLSTM(_ConvNDLSTM):  # pylint: disable=missing-docstring,empty-docstr
 
 
 class Conv2DLSTM(_ConvNDLSTM):  # pylint: disable=missing-docstring,empty-docstring
-  __doc__ = _ConvNDLSTM.__doc__.replace("``num_spatial_dims``", "2")
+  __doc__ = _ConvNDLSTM.__doc__.replace("``num_spatial_dims``", "2")  # pyrefly: ignore[missing-attribute]
 
   def __init__(self,
                input_shape: types.ShapeLike,
@@ -1448,7 +1457,7 @@ class Conv2DLSTM(_ConvNDLSTM):  # pylint: disable=missing-docstring,empty-docstr
 
 
 class Conv3DLSTM(_ConvNDLSTM):  # pylint: disable=missing-docstring,empty-docstring
-  __doc__ = _ConvNDLSTM.__doc__.replace("``num_spatial_dims``", "3")
+  __doc__ = _ConvNDLSTM.__doc__.replace("``num_spatial_dims``", "3")  # pyrefly: ignore[missing-attribute]
 
   def __init__(self,
                input_shape: types.ShapeLike,
@@ -1575,7 +1584,7 @@ class GRU(RNNCore):
     next_state = (1 - z) * prev_state + z * a
     return next_state, next_state
 
-  def initial_state(self, batch_size):
+  def initial_state(self, batch_size):  # pyrefly: ignore[bad-override]
     """See base class."""
     return tf.zeros([batch_size, self._hidden_size], dtype=self._dtype)
 
@@ -1658,7 +1667,15 @@ class CuDNNGRU(RNNCore):
     w_hz, w_hr, w_ha = tf.split(self._w_h, num_or_size_splits=3, axis=1)
     b_z, b_r, b_a = tf.split(self.b, num_or_size_splits=3)
     b_h_zero = tf.zeros([self._hidden_size])
-    outputs, next_hidden, _, _ = tf.raw_ops.CudnnRNN(
+
+    max_sequence_length = tf.shape(inputs)[0]
+    batch_dim = tf.expand_dims(tf.shape(inputs)[1], axis=0)
+
+    # cuDNN 9+ always requires the sequence_length array argument to be present,
+    # so we generate it here with the max_sequence_length in all positions.
+    sequence_lengths = tf.broadcast_to(max_sequence_length, batch_dim)
+
+    outputs, next_hidden, _, _, _ = tf.raw_ops.CudnnRNNV3(
         input=inputs,
         input_h=tf.expand_dims(prev_state, axis=0),
         input_c=0,
@@ -1680,7 +1697,8 @@ class CuDNNGRU(RNNCore):
                 b_h_zero,
             ],
             axis=0),
-        rnn_mode="gru")
+        rnn_mode="gru",
+        sequence_lengths=sequence_lengths)
 
     return outputs, next_hidden
 
@@ -1692,7 +1710,7 @@ class CuDNNGRU(RNNCore):
   def hidden_to_hidden(self):
     return self._w_h
 
-  def initial_state(self, batch_size):
+  def initial_state(self, batch_size):  # pyrefly: ignore[bad-override]
     """See base class."""
     return tf.zeros([batch_size, self._hidden_size], dtype=self._dtype)
 

@@ -71,10 +71,10 @@ from sonnet.src.recurrent import TrainableState
 from sonnet.src.recurrent import UnrolledLSTM
 from sonnet.src.recurrent import UnrolledRNN
 from sonnet.src.recurrent import VanillaRNN
-from sonnet.src.reshape import flatten
 from sonnet.src.reshape import Flatten
-from sonnet.src.reshape import reshape
+from sonnet.src.reshape import flatten
 from sonnet.src.reshape import Reshape
+from sonnet.src.reshape import reshape
 from sonnet.src.scale_gradient import scale_gradient
 from sonnet.src.sequential import Sequential
 from sonnet.src.utils import format_variables
@@ -147,7 +147,7 @@ __all__ = (
     "static_unroll",
 )
 
-__version__ = "2.0.0"
+__version__ = "2.0.3.dev"
 
 #  ________________________________________
 # / Please don't use symbols in `src` they \
@@ -160,6 +160,6 @@ __version__ = "2.0.0"
 #                 ||     ||
 #
 try:
-  del src  # pylint: disable=undefined-variable
+  del src  # pylint: disable=undefined-variable  # pyrefly: ignore[unbound-name]
 except NameError:
   pass

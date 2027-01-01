@@ -14,9 +14,9 @@
 # ============================================================================
 """Custom getter for module members."""
 
+import contextlib
 from typing import Any, Callable, ContextManager, Iterable, Optional, Type
 
-import contextlib
 from sonnet.src import base
 import tensorflow as tf
 import tree
@@ -87,7 +87,7 @@ def _custom_getter(
     orig_getattribute = cls.__getattribute__  # pytype: disable=attribute-error
 
     def new_getattribute(obj, name, orig_getattribute=orig_getattribute):
-      attr = orig_getattribute(obj, name)
+      attr = orig_getattribute(obj, name)  # pyrefly: ignore[bad-argument-count]
 
       if (instances is None) or (obj in instances):
         return getter(attr)
